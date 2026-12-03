@@ -1361,3 +1361,26 @@ body:has(.whoami) .brand-hero-copy { padding: .85rem 1rem; }
   .dashboard-stats .stat { transition: none; }
   .dashboard-stats .stat:hover { transform: none; }
 }
+
+.login-card .show-password-option {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: .55rem;
+  margin: -.35rem 0 1rem;
+  color: #5b7382;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.login-card .show-password-option input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: #119a91;
+}
+body:has(.login-layout) .login-card .show-password-option { color: #b6c8d9; }
+body:has(.login-layout) .login-card .show-password-option input { accent-color: #58dbc9; }
