@@ -106,3 +106,15 @@
     el.addEventListener('change', function () { el.form.submit(); });
   });
 })();
+
+(function () {
+  'use strict';
+
+  document.querySelectorAll('[data-password-visibility]').forEach(function (control) {
+    var passwordInput = document.getElementById(control.getAttribute('data-password-visibility'));
+    if (!passwordInput) return;
+    control.addEventListener('change', function () {
+      passwordInput.type = control.checked ? 'text' : 'password';
+    });
+  });
+})();
