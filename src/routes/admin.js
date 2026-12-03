@@ -4,11 +4,14 @@ const users = require('../services/users');
 const attendance = require('../services/attendance');
 const audit = require('../services/audit');
 const ebooks = require('../services/ebooks');
+const forms = require('../services/forms');
 const time = require('../lib/time');
 const exporter = require('../lib/export');
 const { generateTempPassword, validatePassword } = require('../lib/passwords');
 const { requireRole, requirePasswordChanged } = require('../middleware/auth');
 const onlyoffice = require('../lib/onlyoffice');
+const { createEditorContext } = require('../lib/ebookEditor');
+const sendEbookDownload = require('../lib/sendEbookDownload');
 const path = require('path');
 
 const router = express.Router();
@@ -36,6 +39,58 @@ router.get('/ebooks', async (req, res, next) => {
       documents: await ebooks.listAll(),
       editorAvailable: Boolean(onlyoffice.getSettings()),
       error: null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/ebooks/:id/download', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return next();
+    const document = await ebooks.findById(id);
+    if (!document) return next();
+    sendEbookDownload(res, document);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/ebooks/:id/edit', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return next();
+    const document = await ebooks.findById(id);
+    if (!document) return next();
+    const extension = path.extname(document.filename).toLowerCase();
+    if (!['.xlsx', '.docx'].includes(extension)) {
+      return res.status(415).render('error', {
+        title: 'Office document required',
+        message: 'Only .xlsx workbooks and .docx documents can be edited online.',
+      });
+    }
+    const settings = onlyoffice.getSettings();
+    if (!settings) {
+      return res.status(503).render('error', {
+        title: 'Editor not configured',
+        message: 'The spreadsheet editor is not configured yet. Contact the administrator.',
+      });
+    }
+
+    const { editorConfig, docsApiUrl } = createEditorContext({
+      document,
+      req,
+      user: req.user,
+      settings,
+    });
+    res.render('staff/ebook-editor', {
+      title: document.title,
+      document,
+      editorConfig,
+      docsApiUrl,
+      downloadUrl: `/admin/ebooks/${id}/download`,
+      backUrl: '/admin/ebooks',
     });
   } catch (err) {
     next(err);
@@ -70,6 +125,161 @@ router.post('/ebooks', async (req, res, next) => {
     });
     req.session.flash = { type: 'success', text: `${title} was added to ${department}.` };
     res.redirect('/admin/ebooks');
+  } catch (err) {
+    next(err);
+  }
+});
+
+const EMPTY_FORM_FIELD = { key: '', label: '', type: 'text', required: true, options: [] };
+
+function renderTemplateForm(res, { form, error, isNew, status = 200 }) {
+  res.status(status).render('admin/form-template', {
+    title: isNew ? 'Create form template' : 'Edit form template',
+    form,
+    error,
+    isNew,
+    fieldTypes: forms.FIELD_TYPES,
+  });
+}
+
+function editorFields(fields, fallback) {
+  if (!Array.isArray(fields) || !fields.length) return fallback;
+  return fields.slice(0, 50).map((field) => ({
+    key: String(field.key || '').slice(0, 32),
+    label: String(field.label || '').slice(0, 100),
+    type: forms.FIELD_TYPES.includes(field.type) ? field.type : 'text',
+    required: field.required === true,
+    options: Array.isArray(field.options)
+      ? field.options.map((option) => String(option).slice(0, 100))
+      : String(field.options || '').slice(0, 3000),
+  }));
+}
+
+function templateValues(body) {
+  return {
+    department: String(body.department || '').trim().replace(/\s+/g, ' ').slice(0, 100),
+    title: String(body.title || '').trim().replace(/\s+/g, ' ').slice(0, 150),
+    description: String(body.description || '').trim().slice(0, 1000),
+  };
+}
+
+router.get('/forms', async (req, res, next) => {
+  try {
+    res.render('admin/forms', { title: 'Form templates', templates: await forms.listAll() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/forms/new', (req, res) => {
+  renderTemplateForm(res, {
+    form: { department: '', title: '', description: '', fields: [EMPTY_FORM_FIELD] },
+    error: null,
+    isNew: true,
+  });
+});
+
+router.post('/forms', async (req, res, next) => {
+  const form = templateValues(req.body);
+  let postedFields;
+  try {
+    postedFields = JSON.parse(String(req.body.fields || ''));
+  } catch {
+    postedFields = null;
+  }
+  const normalized = forms.normalizeFields(postedFields);
+  form.fields = normalized.fields || editorFields(postedFields, [EMPTY_FORM_FIELD]);
+
+  if (!form.department) {
+    return renderTemplateForm(res, { form, error: 'Enter the department that can use this form.', isNew: true, status: 400 });
+  }
+  if (!form.title) {
+    return renderTemplateForm(res, { form, error: 'Enter a title for this form.', isNew: true, status: 400 });
+  }
+  if (normalized.error) {
+    return renderTemplateForm(res, { form, error: normalized.error, isNew: true, status: 400 });
+  }
+
+  try {
+    await forms.createTemplate({ ...form, fields: normalized.fields, createdBy: req.user.id });
+    req.session.flash = { type: 'success', text: `${form.title} is ready for ${form.department}.` };
+    res.redirect('/admin/forms');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/forms/:id/edit', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    const existing = id && await forms.findTemplate(id);
+    if (!existing) return next();
+    renderTemplateForm(res, { form: existing, error: null, isNew: false });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forms/:id', async (req, res, next) => {
+  const id = parseId(req.params.id);
+  try {
+    const existing = id && await forms.findTemplate(id);
+    if (!existing) return next();
+    const form = { ...existing, ...templateValues(req.body) };
+    let postedFields;
+    try {
+      postedFields = JSON.parse(String(req.body.fields || ''));
+    } catch {
+      postedFields = null;
+    }
+    const normalized = forms.normalizeFields(postedFields);
+    form.fields = normalized.fields || editorFields(postedFields, existing.fields);
+
+    if (!form.department) {
+      return renderTemplateForm(res, { form, error: 'Enter the department that can use this form.', isNew: false, status: 400 });
+    }
+    if (!form.title) {
+      return renderTemplateForm(res, { form, error: 'Enter a title for this form.', isNew: false, status: 400 });
+    }
+    if (normalized.error) {
+      return renderTemplateForm(res, { form, error: normalized.error, isNew: false, status: 400 });
+    }
+
+    await forms.updateTemplate(id, { ...form, fields: normalized.fields });
+    req.session.flash = { type: 'success', text: `Saved changes to ${form.title}.` };
+    res.redirect('/admin/forms');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/forms/:id/submissions', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    const template = id && await forms.findTemplate(id);
+    if (!template) return next();
+    res.render('admin/form-submissions', {
+      title: `${template.title} submissions`,
+      template,
+      submissions: await forms.listSubmissions(id),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forms/:id/status', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    const template = id && await forms.findTemplate(id);
+    if (!template) return next();
+    const active = req.body.active === 'true';
+    await forms.setActive(id, active);
+    req.session.flash = {
+      type: 'success',
+      text: active ? `${template.title} is available to staff.` : `${template.title} is no longer available for new submissions.`,
+    };
+    res.redirect('/admin/forms');
   } catch (err) {
     next(err);
   }

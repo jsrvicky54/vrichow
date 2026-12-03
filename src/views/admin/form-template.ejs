@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+
+<h1><%= isNew ? 'Create a form template' : 'Edit form template' %></h1>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<form method="post" action="<%= isNew ? '/admin/forms' : `/admin/forms/${form.id}` %>" class="card form-builder">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="form-title">Form title</label>
+  <input id="form-title" name="title" maxlength="150" value="<%= form.title %>" required>
+
+  <label for="form-department">Department</label>
+  <input id="form-department" name="department" maxlength="100" value="<%= form.department %>" required>
+
+  <label for="form-description">Instructions (optional)</label>
+  <textarea id="form-description" name="description" maxlength="1000"><%= form.description %></textarea>
+
+  <div class="row-between">
+    <div>
+      <h2>Fields</h2>
+      <p class="muted small">Add up to 50 fields. Use one option per line for dropdowns.</p>
+    </div>
+    <button class="btn" type="button" id="add-form-field">Add field</button>
+  </div>
+  <div id="form-fields" class="form-field-list">
+    <% form.fields.forEach(function (field) { %>
+      <div class="form-field-row" data-field-row data-key="<%= field.key || '' %>">
+        <div class="form-field-heading">
+          <strong data-field-number>Field</strong>
+          <button type="button" class="btn btn-small" data-remove-field>Remove</button>
+        </div>
+        <label>Field label
+          <input data-property="label" maxlength="100" value="<%= field.label %>" required>
+        </label>
+        <label>Answer type
+          <select data-property="type">
+            <% fieldTypes.forEach(function (type) { %>
+              <option value="<%= type %>" <%= field.type === type ? 'selected' : '' %>><%= type === 'textarea' ? 'Long text' : type.charAt(0).toUpperCase() + type.slice(1) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="form-required"><input data-property="required" type="checkbox" <%= field.required ? 'checked' : '' %>> Required</label>
+        <label data-options-wrap>Dropdown options, one per line
+          <textarea data-property="options"><%= (field.options || []).join('\n') %></textarea>
+        </label>
+      </div>
+    <% }) %>
+  </div>
+  <input type="hidden" name="fields" id="form-fields-json">
+  <div class="btn-group mt">
+    <button class="btn btn-primary" type="submit">Save template</button>
+    <a class="btn" href="/admin/forms">Cancel</a>
+  </div>
+</form>
+
+<template id="form-field-template">
+  <div class="form-field-row" data-field-row data-key="">
+    <div class="form-field-heading">
+      <strong data-field-number>Field</strong>
+      <button type="button" class="btn btn-small" data-remove-field>Remove</button>
+    </div>
+    <label>Field label
+      <input data-property="label" maxlength="100" required>
+    </label>
+    <label>Answer type
+      <select data-property="type">
+        <% fieldTypes.forEach(function (type) { %>
+          <option value="<%= type %>"><%= type === 'textarea' ? 'Long text' : type.charAt(0).toUpperCase() + type.slice(1) %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label class="form-required"><input data-property="required" type="checkbox"> Required</label>
+    <label data-options-wrap hidden>Dropdown options, one per line
+      <textarea data-property="options"></textarea>
+    </label>
+  </div>
+</template>
+
+<script src="/js/form-builder.js" defer></script>
+<%- include('../partials/footer') %>

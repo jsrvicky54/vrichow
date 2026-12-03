@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+
+<div class="row-between">
+  <div>
+    <h1>Dynamic form templates</h1>
+    <p class="muted">Build department forms that staff can complete and save in the app.</p>
+  </div>
+  <a class="btn btn-primary" href="/admin/forms/new">Create a form</a>
+</div>
+
+<section class="card">
+  <% if (!templates.length) { %>
+    <p class="muted">No form templates yet. Create one to get started.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table stack">
+        <thead><tr><th>Form</th><th>Department</th><th>Fields</th><th>Submissions</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% templates.forEach(function (template) { %>
+            <tr>
+              <td data-label="Form"><strong><%= template.title %></strong><% if (template.description) { %><span class="muted small"><%= template.description %></span><% } %></td>
+              <td data-label="Department"><%= template.department %></td>
+              <td data-label="Fields"><%= template.fields.length %></td>
+              <td data-label="Submissions"><%= template.submission_count %></td>
+              <td data-label="Status"><%= template.active ? 'Active' : 'Inactive' %></td>
+              <td data-label="Actions">
+                <div class="btn-group">
+                  <a class="btn btn-small" href="/admin/forms/<%= template.id %>/edit">Edit</a>
+                  <a class="btn btn-small" href="/admin/forms/<%= template.id %>/submissions">Responses</a>
+                  <form method="post" action="/admin/forms/<%= template.id %>/status">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="active" value="<%= template.active ? 'false' : 'true' %>">
+                    <button class="btn btn-small" type="submit"><%= template.active ? 'Deactivate' : 'Activate' %></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>
