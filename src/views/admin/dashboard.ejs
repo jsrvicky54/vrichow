@@ -1,11 +1,17 @@
 <%- include('../partials/header') %>
 
-<div class="row-between">
-  <h1>In the office now</h1>
-  <span class="muted"><%= time.nowLocal().toFormat('cccc, dd LLL yyyy · hh:mm a') %></span>
+<div class="row-between dashboard-heading">
+  <div>
+    <p class="dashboard-eyebrow">ATTENDANCE OVERVIEW</p>
+    <h1>In the office now</h1>
+  </div>
+  <span class="dashboard-date">
+    <span class="dashboard-date-label">Today</span>
+    <%= time.nowLocal().toFormat('cccc, dd LLL yyyy · hh:mm a') %>
+  </span>
 </div>
 
-<div class="stats four">
+<div class="stats four dashboard-stats">
   <div class="stat green"><span class="stat-value"><%= inNow.length %></span><span class="stat-label">In the office now</span></div>
   <div class="stat"><span class="stat-value"><%= summary.present.length %></span><span class="stat-label">Came in today</span></div>
   <div class="stat red"><span class="stat-value"><%= summary.absent.length %></span><span class="stat-label">Not in today</span></div>
@@ -14,7 +20,10 @@
 
 <section class="card">
   <% if (!inNow.length) { %>
-    <p class="muted">Nobody is signed in right now.</p>
+    <div class="empty-state">
+      <span class="empty-state-mark" aria-hidden="true">—</span>
+      <p class="muted">Nobody is signed in right now.</p>
+    </div>
   <% } else { %>
     <table class="table stack">
       <thead><tr><th>Name</th><th>Staff ID</th><th>Department</th><th>In since</th><th class="num">Time in office</th></tr></thead>
@@ -53,8 +62,8 @@
 </section>
 <% } %>
 
-<p class="btn-group">
-  <a class="btn" href="/admin/summary">Today's summary</a>
+<p class="btn-group dashboard-actions">
+  <a class="btn btn-primary" href="/admin/summary">Today's summary</a>
   <a class="btn" href="/admin/records">All records</a>
   <a class="btn" href="/admin/staff/new">Add staff member</a>
   <a class="btn" href="/admin/forms">Manage forms</a>
