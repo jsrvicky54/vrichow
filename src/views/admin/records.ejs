@@ -61,7 +61,7 @@
           <option value="<%= department %>" <%= filters.department === department ? 'selected' : '' %>><%= department %></option>
         <% }) %>
       </select>
-      <button type="submit" class="btn btn-small">Download CSV</button>
+      <button type="submit" class="btn btn-small">Download</button>
       <button type="submit" class="btn btn-small" formaction="/admin/records/export.xlsx">Download Excel</button>
     </form>
   </div>
