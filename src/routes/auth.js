@@ -3,8 +3,13 @@ const config = require('../config');
 const db = require('../db');
 const users = require('../services/users');
 const { verifyPassword, validatePassword, DUMMY_HASH } = require('../lib/passwords');
-const { loginIpLimiter, loginAccountLimiter } = require('../middleware/rateLimit');
+const {
+  loginIpLimiter,
+  loginAccountLimiter,
+  passwordResetRequestLimiter,
+} = require('../middleware/rateLimit');
 const { requireLogin } = require('../middleware/auth');
+const passwordResetRequests = require('../services/passwordResetRequests');
 
 const router = express.Router();
 
@@ -22,6 +27,31 @@ router.get('/', (req, res) => {
 router.get('/login', (req, res) => {
   if (req.user) return res.redirect(homeFor(req.user));
   res.render('login', { title: 'Log in', staffId: '', error: null });
+});
+
+router.get('/forgot-password', (req, res) => {
+  res.render('forgot-password', { title: 'Request password help', error: null });
+});
+
+router.post('/forgot-password', passwordResetRequestLimiter, async (req, res, next) => {
+  const staffId = String(req.body.staff_id || '').trim().slice(0, 50);
+  if (!staffId) {
+    return res.status(400).render('forgot-password', {
+      title: 'Request password help',
+      error: 'Enter your Staff ID.',
+    });
+  }
+
+  try {
+    await passwordResetRequests.createForStaffId(staffId);
+    req.session.flash = {
+      type: 'success',
+      text: 'If an active staff account matches that ID, a password-help request has been sent to the office admin.',
+    };
+    res.redirect('/forgot-password');
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/login', loginIpLimiter, loginAccountLimiter, async (req, res, next) => {

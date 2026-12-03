@@ -68,6 +68,123 @@ h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
   border-bottom: 1px solid rgba(255, 255, 255, .12);
   box-shadow: 0 4px 18px rgba(15, 42, 68, .12);
 }
+.brand-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: clamp(180px, 24vw, 290px);
+  overflow: hidden;
+  background: #0a2540 url("/images/lab-hero-poster.jpg") center 48% / cover no-repeat;
+}
+.brand-hero-video {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  pointer-events: none;
+  animation: brand-hero-camera 32s ease-in-out infinite alternate;
+}
+.brand-hero::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(rgba(10, 37, 64, .72), rgba(10, 37, 64, .85));
+}
+.brand-hero::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: .3;
+  background:
+    radial-gradient(circle at 14% 28%, rgba(0, 180, 216, .9) 0 1px, transparent 3px),
+    radial-gradient(circle at 83% 32%, rgba(118, 236, 255, .85) 0 1px, transparent 3px),
+    radial-gradient(circle at 25% 78%, rgba(0, 180, 216, .8) 0 1px, transparent 3px),
+    radial-gradient(circle at 76% 76%, rgba(118, 236, 255, .75) 0 1px, transparent 3px),
+    radial-gradient(ellipse at center, rgba(0, 180, 216, .1), transparent 58%);
+  animation: brand-hero-atmosphere 8s ease-in-out infinite alternate;
+}
+.brand-hero-copy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 1.25rem;
+  text-align: center;
+  pointer-events: none;
+  animation: brand-hero-enter .9s cubic-bezier(.2, .75, .25, 1) both;
+}
+.brand-hero-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  margin: 0 0 .45rem;
+  color: rgba(226, 249, 255, .88);
+  font-size: clamp(.58rem, 1vw, .72rem);
+  font-weight: 650;
+  letter-spacing: .2em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+}
+.brand-hero-kicker::before {
+  width: .4rem;
+  height: .4rem;
+  border-radius: 50%;
+  content: "";
+  background: #00b4d8;
+  box-shadow: 0 0 12px rgba(0, 180, 216, .9);
+}
+.brand-hero-title {
+  margin: 0;
+  color: #fff;
+  font-family: Inter, Montserrat, Poppins, system-ui, sans-serif;
+  font-size: clamp(2rem, 7vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.05;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, .48), 0 0 32px rgba(0, 180, 216, .16);
+}
+.brand-hero-accent {
+  display: block;
+  width: clamp(5rem, 14vw, 9rem);
+  height: 2px;
+  margin: .85rem auto .7rem;
+  transform: scaleX(0);
+  transform-origin: center;
+  background: linear-gradient(90deg, transparent, #00b4d8 22%, #fff 50%, #00b4d8 78%, transparent);
+  box-shadow: 0 0 14px rgba(0, 180, 216, .85);
+  animation: brand-hero-line .85s .35s ease-out forwards;
+}
+.brand-hero-subtitle {
+  margin: 0;
+  color: #00b4d8;
+  font-size: clamp(.78rem, 1.8vw, 1.1rem);
+  font-weight: 400;
+  letter-spacing: .25em;
+  line-height: 1.4;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+}
+@keyframes brand-hero-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes brand-hero-line {
+  to { transform: scaleX(1); }
+}
+@keyframes brand-hero-camera {
+  from { transform: scale(1); }
+  to { transform: scale(1.045); }
+}
+@keyframes brand-hero-atmosphere {
+  from { opacity: .18; }
+  to { opacity: .42; }
+}
 .topbar-inner {
   max-width: 1100px; margin: 0 auto; padding: .75rem 1rem;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem;
@@ -95,6 +212,19 @@ h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
 .nav a.active, .nav a:hover, .nav .linklike:hover { background: rgba(255,255,255,.15); }
 .linklike { background: none; border: 0; font: inherit; cursor: pointer; width: 100%; }
 form.inline { display: contents; }
+
+@media (max-width: 480px) {
+  .brand-hero { height: 175px; }
+  .brand-hero-copy { padding: .9rem; }
+  .brand-hero-title { font-size: clamp(1.7rem, 8vw, 2.4rem); }
+  .brand-hero-subtitle { letter-spacing: .2em; }
+  .brand-hero-kicker { letter-spacing: .14em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-hero-video { display: none; }
+  .brand-hero-copy, .brand-hero-accent, .brand-hero::after { animation: none; }
+  .brand-hero-accent { transform: scaleX(1); }
+}
 
 @media (min-width: 860px) {
   .menu-toggle { display: none; }
@@ -258,6 +388,17 @@ textarea { min-height: 80px; resize: vertical; }
 .ebook-edit-button { margin: .35rem 0 0; }
 .ebook-editor-card { padding: .5rem; }
 .ebook-editor { height: 75vh; min-height: 600px; }
+.office-save-state {
+  margin: 0 0 .5rem;
+  padding: .55rem .75rem;
+  border-radius: 8px;
+  background: #e9f1fc;
+  color: #173b70;
+  font-size: .9rem;
+}
+.office-save-state[data-state="saved"] { background: #e8f6ee; color: #0f5130; }
+.office-save-state[data-state="pending"] { background: var(--amber-bg); color: #5c4400; }
+.office-save-state[data-state="error"] { background: #fdecea; color: #7d1d15; }
 
 
 /* Biotech-inspired workspace and login */

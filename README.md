@@ -9,6 +9,11 @@ records.
 There is no front-end build step and no framework to learn, which keeps it easy
 to run and maintain.
 
+The shared header uses a looping laboratory video by
+[Pavel Danilyuk via Pexels](https://www.pexels.com/video/automated-analysers-in-a-laboratory-8381327/),
+under the [Pexels License](https://www.pexels.com/license/), with a static
+poster fallback.
+
 ---
 
 ## Features
@@ -22,12 +27,14 @@ to run and maintain.
   left before they can sign in again. That entry is marked **entered later**.
 - Monthly history: date, sign-in, sign-out, hours worked and the monthly total.
 - Can change their own password. Can only ever see their own records.
+- Can submit a password-help request for an admin to review.
 
 **Admin**
 - **Dashboard**: who is in the office right now and since when, plus anyone who
   forgot to sign out on an earlier day.
 - **Staff**: add staff (name, Staff ID, department), edit, deactivate /
-  reactivate, reset passwords (a temporary password is shown once).
+  reactivate, reset passwords (a temporary password is shown once), and review
+  password-help requests.
 - **Records**: filter by month or date range, and by person. Shows sign-in,
   sign-out, hours and notes. Download as **CSV** or **Excel**.
 - **Correct or delete** any entry. Every change is written to the **audit log**
@@ -37,7 +44,12 @@ to run and maintain.
 - **Department E-Books**: admins can upload private DOC, DOCX, PDF and XLSX
   files up to 3 MB; staff can access files only when their department matches.
   XLSX workbooks and DOCX documents can be edited in the browser when
-  ONLYOFFICE Docs is configured.
+  ONLYOFFICE Docs is configured. The editor confirms saves to the library before
+  enabling downloads.
+
+Password-help requests do not reset passwords automatically. Admins must verify
+the staff member's identity and issue a temporary password from **Admin → Staff**.
+The form does not send email.
 
 To enable workbook editing, deploy an HTTPS ONLYOFFICE Docs server and set
 `ONLYOFFICE_DOCS_URL` plus a random 32-byte `ONLYOFFICE_JWT_SECRET` in the
@@ -109,6 +121,7 @@ office-attendance/
 | `attendance` | `id, user_id, sign_in_at, sign_out_at, entered_late, edited_by, created_at, updated_at` + `note` |
 | `audit_log` | `id, admin_id, attendance_id, action, old_value, new_value, created_at` (values stored as JSON) |
 | `user_sessions` | login sessions |
+| `password_reset_requests` | pending staff password-help requests reviewed by admins |
 | `schema_migrations` | which migration files have been applied |
 
 Key rules enforced by the database itself:
@@ -302,7 +315,7 @@ check.
 | Forgot to sign out yesterday | Next visit asks "What time did you leave?" Entry is marked *entered later* and shown that way to the admin. |
 | Leaves the page open overnight | The page reloads itself at midnight so the status is current. |
 | Leaves the browser idle | Logged out after `SESSION_IDLE_MINUTES`, with a message saying why. |
-| Forgot password | Admin uses **Staff → Reset password** and gives them the temporary password. |
+| Forgot password | Staff submits a help request; an admin verifies their identity and issues a temporary password from **Staff**. |
 | Person leaves the company | Admin **deactivates** them. They can no longer log in; their records are kept. |
 | Wrong time recorded | Admin opens the entry from **Records → Edit**, corrects it and adds a note. The change is recorded in the audit log. |
 

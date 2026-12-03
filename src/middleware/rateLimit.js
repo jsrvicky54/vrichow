@@ -33,4 +33,17 @@ const loginAccountLimiter = rateLimit({
   handler: tooMany,
 });
 
-module.exports = { loginIpLimiter, loginAccountLimiter };
+const passwordResetRequestLimiter = rateLimit({
+  windowMs: WINDOW_MS,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler(req, res) {
+    res.status(429).render('forgot-password', {
+      title: 'Request password help',
+      error: 'Too many requests. Please wait 15 minutes before trying again.',
+    });
+  },
+});
+
+module.exports = { loginIpLimiter, loginAccountLimiter, passwordResetRequestLimiter };

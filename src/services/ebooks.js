@@ -23,8 +23,16 @@ async function listAll() {
 
 async function findById(id) {
   const { rows } = await db.query(
-    `SELECT id, department, title, filename, file_data
+    `SELECT id, department, title, filename, file_data, save_version
        FROM department_ebooks WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+async function getSaveStatus(id) {
+  const { rows } = await db.query(
+    `SELECT department, save_version FROM department_ebooks WHERE id = $1`,
     [id]
   );
   return rows[0] || null;
@@ -43,10 +51,12 @@ async function create({ department, title, filename, content, uploadedBy }) {
 
 async function updateFile(id, content) {
   const result = await db.query(
-    `UPDATE department_ebooks SET file_data = $1 WHERE id = $2`,
+    `UPDATE department_ebooks
+        SET file_data = $1, save_version = save_version + 1
+      WHERE id = $2`,
     [content, id]
   );
   if (result.rowCount !== 1) throw new Error(`E-Book ${id} was not found while saving.`);
 }
 
-module.exports = { listForDepartment, listAll, findById, create, updateFile };
+module.exports = { listForDepartment, listAll, findById, getSaveStatus, create, updateFile };

@@ -5,6 +5,7 @@ const attendance = require('../services/attendance');
 const audit = require('../services/audit');
 const ebooks = require('../services/ebooks');
 const forms = require('../services/forms');
+const passwordResetRequests = require('../services/passwordResetRequests');
 const time = require('../lib/time');
 const exporter = require('../lib/export');
 const { generateTempPassword, validatePassword } = require('../lib/passwords');
@@ -89,9 +90,22 @@ router.get('/ebooks/:id/edit', async (req, res, next) => {
       document,
       editorConfig,
       docsApiUrl,
+      saveStatusUrl: `/admin/ebooks/${id}/save-status`,
       downloadUrl: `/admin/ebooks/${id}/download`,
       backUrl: '/admin/ebooks',
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/ebooks/:id/save-status', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return next();
+    const document = await ebooks.getSaveStatus(id);
+    if (!document) return next();
+    res.json({ saveVersion: document.save_version });
   } catch (err) {
     next(err);
   }
@@ -367,7 +381,11 @@ router.get('/', async (req, res, next) => {
 
 router.get('/staff', async (req, res, next) => {
   try {
-    res.render('admin/staff', { title: 'Staff', people: await users.list() });
+    res.render('admin/staff', {
+      title: 'Staff',
+      people: await users.list(),
+      resetRequests: await passwordResetRequests.listPending(),
+    });
   } catch (err) {
     next(err);
   }
@@ -512,6 +530,90 @@ async function setActive(req, res, next, active) {
 
 router.post('/staff/:id/deactivate', (req, res, next) => setActive(req, res, next, false));
 router.post('/staff/:id/activate', (req, res, next) => setActive(req, res, next, true));
+
+router.post('/password-reset-requests/:id/reset', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return next();
+    const password = generateTempPassword();
+    const result = await db.withTransaction(async (client) => {
+      const request = await passwordResetRequests.findPendingForUpdate(client, id);
+      if (!request) return { missing: true };
+      if (request.role !== 'staff' || !request.active) return { inactive: true };
+
+      const person = {
+        id: request.user_id,
+        staff_id: request.staff_id,
+        name: request.name,
+        department: request.department,
+        role: request.role,
+        active: request.active,
+      };
+      await users.setPassword(client, request.user_id, password, { temporary: true });
+      await audit.record(client, {
+        adminId: req.user.id,
+        action: 'user.reset_password',
+        newValue: userSnapshot(person),
+      });
+      if (!(await passwordResetRequests.resolve(client, id, req.user.id))) {
+        throw new Error('Password-help request could not be resolved.');
+      }
+      return { person };
+    });
+
+    if (result.missing) {
+      req.session.flash = { type: 'error', text: 'That password-help request has already been handled.' };
+      return res.redirect('/admin/staff');
+    }
+    if (result.inactive) {
+      req.session.flash = { type: 'error', text: 'This account is inactive and cannot be reset from a request.' };
+      return res.redirect('/admin/staff');
+    }
+    res.render('admin/password-shown', {
+      title: 'Password reset',
+      heading: 'Password reset',
+      person: result.person,
+      password,
+      generated: true,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/password-reset-requests/:id/dismiss', async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return next();
+    const dismissed = await db.withTransaction(async (client) => {
+      const request = await passwordResetRequests.findPendingForUpdate(client, id);
+      if (!request) return false;
+      const person = {
+        id: request.user_id,
+        staff_id: request.staff_id,
+        name: request.name,
+        department: request.department,
+        role: request.role,
+        active: request.active,
+      };
+      if (!(await passwordResetRequests.resolve(client, id, req.user.id))) {
+        throw new Error('Password-help request could not be resolved.');
+      }
+      await audit.record(client, {
+        adminId: req.user.id,
+        action: 'password_reset_request.dismiss',
+        newValue: userSnapshot(person),
+      });
+      return true;
+    });
+    req.session.flash = dismissed
+      ? { type: 'success', text: 'Password-help request dismissed.' }
+      : { type: 'error', text: 'That password-help request has already been handled.' };
+    res.redirect('/admin/staff');
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/staff/:id/reset-password', async (req, res, next) => {
   try {

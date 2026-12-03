@@ -3,16 +3,20 @@
 <div class="row-between">
   <div>
     <h1><%= document.title %></h1>
-    <p class="muted small">Edits are saved to the department library by ONLYOFFICE. Close the editor after saving before downloading the latest version.</p>
+    <p class="muted small"><%= document.filename.toLowerCase().endsWith('.xlsx') ? 'Edit workbook cells and sheets' : 'Format and edit your document' %> below. ONLYOFFICE saves your changes to the department library.</p>
   </div>
   <div class="btn-group">
-    <a class="btn btn-primary" href="<%= downloadUrl %>">Download latest saved file</a>
+    <a class="btn btn-primary" id="download-latest" href="<%= downloadUrl %>">Download latest saved file</a>
     <a class="btn" href="<%= backUrl %>">Back</a>
   </div>
 </div>
 <section class="card ebook-editor-card">
+  <div class="office-save-state" id="office-save-state" role="status" aria-live="polite"
+       data-save-status-url="<%= saveStatusUrl %>" data-saved-version="<%= document.save_version %>">
+    Connecting to ONLYOFFICE Docs…
+  </div>
   <div id="onlyoffice-editor" class="ebook-editor" data-editor-config="<%= JSON.stringify(editorConfig) %>">
-    Loading spreadsheet editor…
+    Loading Office editor…
   </div>
 </section>
 <script src="<%= docsApiUrl %>" defer></script>

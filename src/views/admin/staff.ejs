@@ -56,4 +56,42 @@
   <% } %>
 </section>
 
+<section class="card">
+  <h2>Password-help requests</h2>
+  <p class="muted small">Requests do not reset passwords automatically. Verify the staff member's identity before issuing a temporary password.</p>
+  <% if (!resetRequests.length) { %>
+    <p class="muted">There are no pending requests.</p>
+  <% } else { %>
+    <table class="table stack">
+      <thead><tr><th>Name</th><th>Staff ID</th><th>Requested</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% resetRequests.forEach(function (request) { %>
+          <tr class="<%= request.active ? '' : 'inactive' %>">
+            <td data-label="Name"><strong><%= request.name %></strong></td>
+            <td data-label="Staff ID"><%= request.staff_id %></td>
+            <td data-label="Requested"><%= time.fmtDateTime(request.requested_at) %></td>
+            <td data-label="Status"><%= request.active && request.role === 'staff' ? 'Active' : 'Inactive / unavailable' %></td>
+            <td data-label="Actions">
+              <div class="btn-group">
+                <% if (request.active && request.role === 'staff') { %>
+                  <form method="post" action="/admin/password-reset-requests/<%= request.id %>/reset"
+                        data-confirm="After verifying this staff member's identity, issue a temporary password for <%= request.name %>?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-small btn-primary" type="submit">Verify &amp; issue temporary password</button>
+                  </form>
+                <% } %>
+                <form method="post" action="/admin/password-reset-requests/<%= request.id %>/dismiss"
+                      data-confirm="Dismiss the password-help request for <%= request.name %>?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-small" type="submit">Dismiss</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
 <%- include('../partials/footer') %>

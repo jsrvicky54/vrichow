@@ -1,6 +1,36 @@
 (function () {
   'use strict';
 
+  // Keep the poster immediate; load decorative video only when motion/data settings allow it.
+  var heroVideo = document.querySelector('.brand-hero-video');
+  if (heroVideo) {
+    var network = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var prefersReducedMotion = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var slowNetwork = network &&
+      (network.saveData || /^(slow-)?2g$|^3g$/.test(network.effectiveType || ''));
+    if (!prefersReducedMotion && !slowNetwork) {
+      var heroSource = heroVideo.querySelector('source[data-src]');
+      var startHeroVideo = function () {
+        if (!heroSource || !heroSource.dataset.src) return;
+        heroSource.src = heroSource.dataset.src;
+        heroSource.removeAttribute('data-src');
+        heroVideo.load();
+        var playback = heroVideo.play();
+        if (playback && playback.catch) {
+          playback.catch(function () {
+            heroVideo.dataset.playbackUnavailable = 'true';
+          });
+        }
+      };
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(startHeroVideo, { timeout: 2000 });
+      } else {
+        window.setTimeout(startHeroVideo, 700);
+      }
+    }
+  }
+
   // ---- Live clock driven by the SERVER time (device clock only used to tick) ----
   var clock = document.querySelector('.clock[data-server-now]');
   if (clock) {
