@@ -27,7 +27,16 @@
   <% } else { %>
     <ul class="ebook-list">
       <% documents.forEach(function (document) { %>
-        <li><strong><%= document.department %></strong> · <%= document.title %> <span class="muted small">(<%= document.filename %>)</span></li>
+      <li>
+        <strong><%= document.department %></strong> · <%= document.title %>
+        <span class="muted small">(<%= document.filename %>)</span>
+        <div class="btn-group">
+          <a class="btn btn-small" href="/admin/ebooks/<%= document.id %>/download">Download</a>
+          <% if (editorAvailable && (document.filename.toLowerCase().endsWith('.xlsx') || document.filename.toLowerCase().endsWith('.docx'))) { %>
+            <a class="btn btn-small ebook-edit-button" href="/admin/ebooks/<%= document.id %>/edit">Edit online</a>
+          <% } %>
+        </div>
+      </li>
       <% }) %>
     </ul>
   <% } %>

@@ -1,10 +1,12 @@
 const express = require('express');
-const crypto = require('crypto');
 const path = require('path');
 const attendance = require('../services/attendance');
 const ebooks = require('../services/ebooks');
+const forms = require('../services/forms');
 const time = require('../lib/time');
 const onlyoffice = require('../lib/onlyoffice');
+const { createEditorContext } = require('../lib/ebookEditor');
+const sendEbookDownload = require('../lib/sendEbookDownload');
 const { requireRole, requirePasswordChanged } = require('../middleware/auth');
 
 const router = express.Router();
@@ -46,6 +48,95 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/forms', async (req, res, next) => {
+  try {
+    res.render('staff/forms', {
+      title: 'My forms',
+      templates: await forms.listForStaff(req.user.department, req.user.id),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/forms/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1 || id >= 2147483647) return next();
+    const template = await forms.findTemplate(id);
+    if (
+      !template ||
+      !req.user.department ||
+      template.department.trim().toLowerCase() !== req.user.department.trim().toLowerCase()
+    ) return next();
+
+    const submissions = await forms.listUserSubmissions(id, req.user.id);
+    const submissionId = Number(req.query.submission);
+    const submission = Number.isInteger(submissionId) && submissionId > 0
+      ? submissions.find((item) => item.id === submissionId)
+      : null;
+    if (!template.active && !submission) return next();
+
+    res.render('staff/form', {
+      title: template.title,
+      template,
+      submissions,
+      submission,
+      values: submission ? submission.data : {},
+      errors: {},
+      error: null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forms/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1 || id >= 2147483647) return next();
+    const template = await forms.findTemplate(id);
+    if (
+      !template ||
+      !req.user.department ||
+      template.department.trim().toLowerCase() !== req.user.department.trim().toLowerCase()
+    ) return next();
+
+    const submissionId = Number(req.body.submission_id);
+    const submission = Number.isInteger(submissionId) && submissionId > 0
+      ? await forms.findUserSubmission(submissionId, id, req.user.id)
+      : null;
+    if (req.body.submission_id && !submission) return next();
+    if (!template.active && !submission) return next();
+
+    const result = forms.validateAnswers(template.fields, req.body);
+    const fail = async (errors, message) => {
+      res.status(400).render('staff/form', {
+        title: template.title,
+        template,
+        submissions: await forms.listUserSubmissions(id, req.user.id),
+        submission,
+        values: result.data,
+        errors,
+        error: message,
+      });
+    };
+    if (Object.keys(result.errors).length) return fail(result.errors, 'Please check the highlighted fields.');
+
+    const saved = await forms.saveSubmission({
+      id: submission ? submission.id : null,
+      templateId: id,
+      userId: req.user.id,
+      data: result.data,
+    });
+    if (!saved) return next();
+    req.session.flash = { type: 'success', text: `${template.title} was saved.` };
+    res.redirect(`/staff/forms/${id}?submission=${saved.id}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/ebooks/:id/edit', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -71,37 +162,19 @@ router.get('/ebooks/:id/edit', async (req, res, next) => {
       });
     }
 
-    const key = `ebook-${id}-${crypto.createHash('sha256').update(document.file_data).digest('hex').slice(0, 32)}`;
-    const expires = Math.floor(Date.now() / 1000) + 86400;
-    const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
-    const fileToken = onlyoffice.signToken({ scope: 'file', id, exp: Math.floor(Date.now() / 1000) + 300 }, settings.secret);
-    const callbackToken = onlyoffice.signToken({ scope: 'callback', id, key, exp: expires }, settings.secret);
-    const fileUrl = new URL(`/onlyoffice/file/${id}`, baseUrl);
-    fileUrl.searchParams.set('token', fileToken);
-    const callbackUrl = new URL(`/onlyoffice/callback/${id}`, baseUrl);
-    callbackUrl.searchParams.set('token', callbackToken);
-    const editorConfig = {
-      documentType: extension === '.xlsx' ? 'cell' : 'word',
-      document: {
-        fileType: extension.slice(1),
-        key,
-        title: document.title,
-        url: fileUrl.href,
-        permissions: { edit: true, download: false, print: false },
-      },
-      editorConfig: {
-        mode: 'edit',
-        callbackUrl: callbackUrl.href,
-        user: { id: String(req.user.id), name: req.user.name },
-        customization: { autosave: true, forcesave: true },
-      },
-    };
-    editorConfig.token = onlyoffice.signToken(editorConfig, settings.secret);
+    const { editorConfig, docsApiUrl } = createEditorContext({
+      document,
+      req,
+      user: req.user,
+      settings,
+    });
     res.render('staff/ebook-editor', {
       title: document.title,
       document,
       editorConfig,
-      docsApiUrl: `${settings.docsUrl}/web-apps/apps/api/documents/api.js`,
+      docsApiUrl,
+      downloadUrl: `/staff/ebooks/${id}/download`,
+      backUrl: '/staff',
     });
   } catch (err) {
     next(err);
@@ -119,10 +192,7 @@ router.get('/ebooks/:id/download', async (req, res, next) => {
       document.department.trim().toLowerCase() !== req.user.department.trim().toLowerCase()
     ) return next();
 
-    res.set('Content-Type', 'application/octet-stream');
-    res.attachment(document.filename);
-    res.set('X-Content-Type-Options', 'nosniff');
-    res.send(document.file_data);
+    sendEbookDownload(res, document);
   } catch (err) {
     next(err);
   }

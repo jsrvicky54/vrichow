@@ -1,0 +1,67 @@
+<%- include('../partials/header') %>
+
+<div class="row-between">
+  <div>
+    <h1><%= template.title %></h1>
+    <% if (template.description) { %><p class="muted"><%= template.description %></p><% } %>
+  </div>
+  <a class="btn" href="/staff/forms">All forms</a>
+</div>
+
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<% if (!template.active) { %><div class="alert alert-info">This form is inactive. You can update your saved response, but cannot create a new one.</div><% } %>
+
+<section class="card">
+  <h2><%= submission ? 'Edit saved response' : 'Complete this form' %></h2>
+  <form method="post" action="/staff/forms/<%= template.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (submission) { %><input type="hidden" name="submission_id" value="<%= submission.id %>"><% } %>
+    <% template.fields.forEach(function (field) { const value = values[field.key]; %>
+      <div class="dynamic-form-field">
+        <% if (field.type === 'checkbox') { %>
+          <label class="dynamic-checkbox">
+            <input name="field_<%= field.key %>" type="checkbox" value="true" <%= value ? 'checked' : '' %> <%= field.required ? 'required' : '' %>>
+            <span><%= field.label %><% if (field.required) { %> <span class="required-mark">*</span><% } %></span>
+          </label>
+        <% } else { %>
+          <label for="field-<%= field.key %>"><%= field.label %><% if (field.required) { %> <span class="required-mark">*</span><% } %></label>
+          <% if (field.type === 'textarea') { %>
+            <textarea id="field-<%= field.key %>" name="field_<%= field.key %>" maxlength="5000" <%= field.required ? 'required' : '' %>><%= value || '' %></textarea>
+          <% } else if (field.type === 'select') { %>
+            <select id="field-<%= field.key %>" name="field_<%= field.key %>" <%= field.required ? 'required' : '' %>>
+              <option value="">Choose an option</option>
+              <% field.options.forEach(function (option) { %>
+                <option value="<%= option %>" <%= value === option ? 'selected' : '' %>><%= option %></option>
+              <% }) %>
+            </select>
+          <% } else { %>
+            <input id="field-<%= field.key %>" name="field_<%= field.key %>" type="<%= field.type %>" <% if (field.type === 'text') { %>maxlength="5000"<% } %> value="<%= value || '' %>" <%= field.required ? 'required' : '' %>>
+          <% } %>
+        <% } %>
+        <% if (errors[field.key]) { %><p class="field-error" role="alert"><%= errors[field.key] %></p><% } %>
+      </div>
+    <% }) %>
+    <div class="btn-group mt">
+      <% if (template.active || submission) { %><button class="btn btn-primary" type="submit">Save response</button><% } %>
+      <% if (submission) { %><a class="btn" href="/staff/forms/<%= template.id %>">Start a new response</a><% } %>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>My saved responses</h2>
+  <% if (!submissions.length) { %>
+    <p class="muted">You have not saved a response yet.</p>
+  <% } else { %>
+    <ul class="submission-list">
+      <% submissions.forEach(function (item) { %>
+        <li>
+          <span>Last saved <%= time.fmtDateTime(item.updated_at) %></span>
+          <a class="btn btn-small" href="/staff/forms/<%= template.id %>?submission=<%= item.id %>"><%= submission && submission.id === item.id ? 'Currently editing' : 'Edit response' %></a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

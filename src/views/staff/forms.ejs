@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+
+<h1>Department forms</h1>
+<% if (!user.department) { %>
+  <section class="card"><p class="muted">Your account is not assigned to a department. Contact an administrator.</p></section>
+<% } else if (!templates.length) { %>
+  <section class="card"><p class="muted">There are no active forms for <%= user.department %> right now.</p></section>
+<% } else { %>
+  <div class="template-grid">
+    <% templates.forEach(function (template) { %>
+      <section class="card template-card">
+        <div class="row-between">
+          <h2><%= template.title %></h2>
+          <span class="tag"><%= template.fields.length %> fields</span>
+        </div>
+        <% if (template.description) { %><p><%= template.description %></p><% } %>
+        <p class="muted small"><%= template.submission_count %> saved · <%= template.last_submitted ? `Last saved ${time.fmtDate(template.last_submitted)}` : 'Not completed yet' %></p>
+        <a class="btn btn-primary" href="/staff/forms/<%= template.id %>">Open form</a>
+      </section>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
