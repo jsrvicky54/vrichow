@@ -104,10 +104,6 @@ h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
   pointer-events: none;
   opacity: .3;
   background:
-    radial-gradient(circle at 14% 28%, rgba(0, 180, 216, .9) 0 1px, transparent 3px),
-    radial-gradient(circle at 83% 32%, rgba(118, 236, 255, .85) 0 1px, transparent 3px),
-    radial-gradient(circle at 25% 78%, rgba(0, 180, 216, .8) 0 1px, transparent 3px),
-    radial-gradient(circle at 76% 76%, rgba(118, 236, 255, .75) 0 1px, transparent 3px),
     radial-gradient(ellipse at center, rgba(0, 180, 216, .1), transparent 58%);
   animation: brand-hero-atmosphere 8s ease-in-out infinite alternate;
 }
