@@ -253,8 +253,11 @@ textarea { min-height: 80px; resize: vertical; }
 
 .filters { display: grid; gap: 0 .75rem; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .filters { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .filters { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; } }
+@media (min-width: 1000px) { .filters { grid-template-columns: repeat(5, 1fr); align-items: end; } }
 .filters .actions { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.download-controls { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.download-controls label { margin: 0; font-size: .85rem; }
+.download-controls select { width: auto; min-width: 150px; margin: 0; padding: .35rem .5rem; font-size: .875rem; }
 
 /* ---------- Buttons ---------- */
 .btn {

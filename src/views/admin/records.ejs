@@ -32,15 +32,6 @@
         <% }) %>
       </select>
     </div>
-    <div>
-      <label for="department">Department</label>
-      <select id="department" name="department">
-        <option value="">All departments</option>
-        <% departments.forEach(function (department) { %>
-          <option value="<%= department %>" <%= filters.department === department ? 'selected' : '' %>><%= department %></option>
-        <% }) %>
-      </select>
-    </div>
     <div class="actions">
       <button type="submit" class="btn btn-primary">Show</button>
       <a class="btn" href="/admin/records">Reset</a>
@@ -53,10 +44,26 @@
 <section class="card">
   <div class="row-between">
     <h2><%= filters.label %> · <%= rows.length %> <%= rows.length === 1 ? 'entry' : 'entries' %> · <%= time.fmtDuration(totalMinutes) %></h2>
-    <div class="btn-group">
-      <a class="btn btn-small" href="/admin/records/export.csv?<%= filters.queryString %>">Download CSV</a>
-      <a class="btn btn-small" href="/admin/records/export.xlsx?<%= filters.queryString %>">Download Excel</a>
-    </div>
+    <form class="download-controls" method="get" action="/admin/records/export.csv">
+      <% if (filters.mode === 'range') { %>
+        <input type="hidden" name="mode" value="range">
+        <input type="hidden" name="from" value="<%= filters.from %>">
+        <input type="hidden" name="to" value="<%= filters.to %>">
+      <% } else { %>
+        <input type="hidden" name="mode" value="month">
+        <input type="hidden" name="month" value="<%= filters.month %>">
+      <% } %>
+      <% if (filters.userId) { %><input type="hidden" name="user" value="<%= filters.userId %>"><% } %>
+      <label for="download-department">Department</label>
+      <select id="download-department" name="department">
+        <option value="">All departments</option>
+        <% departments.forEach(function (department) { %>
+          <option value="<%= department %>" <%= filters.department === department ? 'selected' : '' %>><%= department %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-small">Download CSV</button>
+      <button type="submit" class="btn btn-small" formaction="/admin/records/export.xlsx">Download Excel</button>
+    </form>
   </div>
 
   <% if (truncated) { %>
