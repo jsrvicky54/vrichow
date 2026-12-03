@@ -307,7 +307,7 @@ function parseId(value) {
   return Number.isInteger(n) && n > 0 && n < 2147483647 ? n : null;
 }
 
-/** Reads month / date-range / person filters from the query string. */
+/** Reads month / date-range / person / department filters from the query string. */
 function parseFilters(q) {
   const f = {
     mode: q.mode === 'range' ? 'range' : 'month',
@@ -315,6 +315,7 @@ function parseFilters(q) {
     from: time.isValidDateKey(q.from) ? q.from : '',
     to: time.isValidDateKey(q.to) ? q.to : '',
     userId: parseId(q.user),
+    department: typeof q.department === 'string' ? q.department.trim().slice(0, 100) : '',
     error: null,
   };
 
@@ -341,6 +342,7 @@ function parseFilters(q) {
     f.label = time.monthLabel(f.month);
     f.fileLabel = f.month;
   }
+  if (f.department) f.label += ` · ${f.department}`;
 
   const qs = new URLSearchParams({ mode: f.mode });
   if (f.mode === 'range') {
@@ -348,6 +350,7 @@ function parseFilters(q) {
     qs.set('to', f.to);
   } else qs.set('month', f.month);
   if (f.userId) qs.set('user', String(f.userId));
+  if (f.department) qs.set('department', f.department);
   f.queryString = qs.toString();
   return f;
 }
@@ -644,7 +647,8 @@ router.get('/records', async (req, res, next) => {
   try {
     const filters = parseFilters(req.query);
     const { rows, truncated } = await attendance.search({
-      start: filters.range.start, end: filters.range.end, userId: filters.userId, limit: DISPLAY_LIMIT,
+      start: filters.range.start, end: filters.range.end, userId: filters.userId,
+      department: filters.department, limit: DISPLAY_LIMIT,
     });
     const totalMinutes = rows.reduce((s, r) => s + (r.minutes || 0), 0);
     res.render('admin/records', {
@@ -655,6 +659,7 @@ router.get('/records', async (req, res, next) => {
       displayLimit: DISPLAY_LIMIT,
       totalMinutes,
       staff: await users.listStaff(),
+      departments: await users.staffDepartments(),
     });
   } catch (err) {
     next(err);
@@ -663,14 +668,20 @@ router.get('/records', async (req, res, next) => {
 
 async function exportRows(req) {
   const filters = parseFilters(req.query);
-  const { rows } = await attendance.search({ start: filters.range.start, end: filters.range.end, userId: filters.userId });
+  const { rows } = await attendance.search({
+    start: filters.range.start, end: filters.range.end,
+    userId: filters.userId, department: filters.department,
+  });
   rows.reverse(); // oldest first in files
   let who = 'all-staff';
   if (filters.userId) {
     const u = await users.findById(filters.userId);
     if (u) who = u.staff_id.replace(/[^A-Za-z0-9._-]/g, '');
   }
-  return { rows, filters, base: `attendance_${who}_${filters.fileLabel}` };
+  const department = filters.department
+    ? `_${filters.department.replace(/[^A-Za-z0-9._-]/g, '')}`
+    : '';
+  return { rows, filters, base: `attendance_${who}${department}_${filters.fileLabel}` };
 }
 
 router.get('/records/export.csv', async (req, res, next) => {

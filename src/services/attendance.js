@@ -124,12 +124,16 @@ async function listForUser(userId, { start, end }) {
 }
 
 /** Admin search. `limit` is optional (exports pass none). */
-async function search({ start, end, userId, limit }) {
+async function search({ start, end, userId, department, limit }) {
   const params = [start, end];
   let where = 'a.sign_in_at >= $1 AND a.sign_in_at < $2';
   if (userId) {
     params.push(userId);
     where += ` AND a.user_id = $${params.length}`;
+  }
+  if (department) {
+    params.push(department);
+    where += ` AND u.department = $${params.length}`;
   }
   let limitSql = '';
   if (limit) {

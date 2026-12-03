@@ -47,6 +47,15 @@ async function departments() {
   return rows.map((r) => r.department);
 }
 
+async function staffDepartments() {
+  const { rows } = await db.query(
+    `SELECT DISTINCT department FROM users
+     WHERE role = 'staff' AND department IS NOT NULL AND department <> ''
+     ORDER BY department`
+  );
+  return rows.map((r) => r.department);
+}
+
 async function staffIdExists(staffId, exceptId = 0) {
   const { rows } = await db.query(
     'SELECT 1 FROM users WHERE LOWER(staff_id) = LOWER($1) AND id <> $2',
@@ -103,6 +112,7 @@ module.exports = {
   list,
   listStaff,
   departments,
+  staffDepartments,
   staffIdExists,
   create,
   update,
