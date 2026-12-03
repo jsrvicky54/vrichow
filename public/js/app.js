@@ -8,7 +8,7 @@
     var prefersReducedMotion = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var slowNetwork = network &&
-      (network.saveData || /^(slow-)?2g$|^3g$/.test(network.effectiveType || ''));
+      (network.saveData || /^(slow-)?2g$/.test(network.effectiveType || ''));
     if (!prefersReducedMotion && !slowNetwork) {
       var heroSource = heroVideo.querySelector('source[data-src]');
       var startHeroVideo = function () {
