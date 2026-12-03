@@ -34,3 +34,32 @@
     <% if (user) { %>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav id="main-nav" class="nav">
+        <% if (user.role === 'admin') { %>
+          <a href="/admin" class="<%= path === '/admin' ? 'active' : '' %>">Dashboard</a>
+          <a href="/admin/records" class="<%= path.startsWith('/admin/records') ? 'active' : '' %>">Records</a>
+          <a href="/admin/summary" class="<%= path.startsWith('/admin/summary') ? 'active' : '' %>">Daily summary</a>
+          <a href="/admin/staff" class="<%= path.startsWith('/admin/staff') ? 'active' : '' %>">Staff</a>
+          <a href="/admin/ebooks" class="<%= path.startsWith('/admin/ebooks') ? 'active' : '' %>">E-Books</a>
+          <a href="/admin/forms" class="<%= path.startsWith('/admin/forms') ? 'active' : '' %>">Forms</a>
+          <a href="/admin/audit" class="<%= path.startsWith('/admin/audit') ? 'active' : '' %>">Audit log</a>
+        <% } else { %>
+          <a href="/staff" class="<%= path === '/staff' ? 'active' : '' %>">Sign in / out</a>
+          <a href="/staff/history" class="<%= path.startsWith('/staff/history') ? 'active' : '' %>">My history</a>
+          <a href="/staff/forms" class="<%= path.startsWith('/staff/forms') ? 'active' : '' %>">Department forms</a>
+        <% } %>
+        <a href="/change-password" class="<%= path === '/change-password' ? 'active' : '' %>">Change password</a>
+        <form method="post" action="/logout" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="linklike">Log out</button>
+        </form>
+      </nav>
+    <% } %>
+  </div>
+</header>
+<main class="container">
+  <% if (user) { %>
+    <p class="whoami"><%= user.name %> · <%= user.staff_id %><% if (user.department) { %> · <%= user.department %><% } %></p>
+  <% } %>
+  <% if (flash) { %>
+    <div class="alert alert-<%= flash.type %>" role="status"><%= flash.text %></div>
+  <% } %>
